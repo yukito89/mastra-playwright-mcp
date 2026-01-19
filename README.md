@@ -1,75 +1,105 @@
 # 🕸️ Playwright MCP + Azure AI Foundry Browser Agent
 
-このプロジェクトは、[Mastra](https://github.com/mastra-ai/mastra) を使って Playwright MCP 経由でウェブページを操作・解析し、Azure AI Foundry の LLM（GPT-4o など）でページ内容を処理・要約するブラウザエージェントのサンプルです。
+自然言語でウェブサイトを操作できるAIブラウザエージェントです。Mastraフレームワークを使用してPlaywright MCPと連携し、日本語での対話的なブラウザ操作を実現します。
 
----
-
-## 🛠️ 機能
-
-- ✅ プロンプトから自然言語で web サイトを操作できる
-- ✅ Azure AI Foundry の GPT-4o を使用
-- ✅ ローカルの @playwright/mcp を自動起動し、ブラウザ操作を確認できる
-
----
-
-## 🚀 セットアップ
+## 🚀 クイックスタート
 
 ### 1. インストール
-
 ```bash
 npm install
 ```
 
-### 2. 環境変数の設定
-
-`.env` ファイルをプロジェクトルートに作成し、Azure AI Foundry の認証情報を設定:
-
+### 2. 環境変数設定
+`.env` ファイルを作成:
 ```env
 AZURE_API_KEY=your_api_key_here
 AZURE_ENDPOINT=https://your-resource.cognitiveservices.azure.com/openai/v1
-MODEL_NAME=gpt-4o
+MODEL_NAME=gpt-5.2
 ```
 
 ### 3. 起動
-
 ```bash
 npm start
 ```
 
-プロンプトが表示されたら、ウェブサイトの操作指示を入力してください。
+## 💡 使用例
 
-**例:**
 ```
-https://example.com にアクセスして、ページのタイトルを教えて
+📥 https://example.com にアクセスして、ページのタイトルを教えて
+📝 [AIがサイトにアクセスしてタイトルを取得]
+
+📥 そのページでログインボタンをクリックして
+📝 [前の操作を覚えていて、同じページでログイン操作を実行]
+
+📥 exit
+👋 終了します
 ```
 
----
+## ✨ 特徴
 
-## 📝 コードの詳細説明
+- **自然言語操作**: 日本語でウェブサイト操作を指示
+- **会話履歴**: 前の操作を覚えて連続した操作が可能
+- **リアルタイム**: 操作結果をリアルタイムで表示
+- **自動ブラウザ**: Playwright MCPが自動でブラウザを制御
+- **テスト生成**: Playwrightテストコードの自動生成機能
 
-### アーキテクチャ概要
+## 📁 プロジェクト構造
 
-このプロジェクトは以下の3つの主要コンポーネントで構成されています:
+```
+mastra-playwright-mcp/
+├── src/
+│   ├── runPrompt.ts      # メインのブラウザエージェント
+│   └── runTestGen.ts     # Playwrightテスト生成エージェント
+├── tests/               # 生成されたテストファイル
+├── .env                 # 環境変数（非公開）
+├── .env.example         # 環境変数テンプレート
+├── package.json         # プロジェクト設定・依存関係
+├── tsconfig.json        # TypeScript設定
+└── README.md           # このファイル
+```
 
-1. **Mastra Agent**: Azure AI Foundry の LLM を使用した AI エージェント
-2. **MCP Client**: Playwright MCP サーバーとの通信を管理
-3. **Playwright MCP Server**: ブラウザ操作を実行する MCP サーバー
+## 🛠️ 技術構成
 
-### 主要ファイル: `src/runPrompt.ts`
+### コア技術
+- **Mastra Core**: AIエージェントフレームワーク
+- **Playwright MCP**: Model Context Protocol経由でのブラウザ操作
+- **Azure AI Foundry**: GPT-4o LLMサービス
+- **TypeScript**: 型安全な開発環境
 
-#### 1. 環境変数の読み込み
+### 依存関係
+```json
+{
+  "@ai-sdk/openai": "^1.3.22",      // OpenAI互換APIクライアント
+  "@mastra/core": "latest",          // Mastraエージェントフレームワーク
+  "@mastra/mcp": "^0.4.3",          // MCP（Model Context Protocol）クライアント
+  "@playwright/mcp": "^0.0.22",     // Playwright MCP サーバー
+  "dotenv": "^16.3.1"               // 環境変数管理
+}
+```
 
+### アーキテクチャ
+```
+ユーザー入力 → Mastraエージェント → MCP Client → Playwright → ブラウザ操作 → 結果返却
+```
+
+## 🔧 詳細設定
+
+### Azure AI Foundry設定
+1. Azure ポータルでAI Foundryリソースを作成
+2. APIキーとエンドポイントを取得
+3. `.env`ファイルに設定
+
+```env
+# Azure AI Foundry設定
+AZURE_API_KEY=your_actual_api_key
+AZURE_ENDPOINT=https://your-resource.cognitiveservices.azure.com/openai/v1
+MODEL_NAME=gpt-5.2
+```
+
+### MCP設定
+Playwright MCPサーバーは自動的に起動されます：
 ```typescript
-import { config } from "dotenv";
-config();
-```
-
-`.env` ファイルから Azure AI Foundry の認証情報を読み込みます。
-
-#### 2. MCP クライアントの設定
-
-```typescript
-export const mcp = new MCPClient({
+const mcp = new MCPClient({
   servers: {
     playwright: {
       command: "npx",
@@ -79,68 +109,98 @@ export const mcp = new MCPClient({
 });
 ```
 
-- `command: "npx"`: npx コマンドで Playwright MCP サーバーを自動起動
-- `args: ["@playwright/mcp@latest"]`: 最新版の Playwright MCP を使用
-- MCP サーバーは自動的にバックグラウンドで起動し、ブラウザ操作のツールを提供
+## 🎯 使用方法
 
-#### 3. Azure AI Foundry クライアントの初期化
+### 1. ブラウザエージェント（runPrompt.ts）
+対話型のブラウザ操作エージェント：
 
-```typescript
-const openai = createOpenAI({
-  apiKey: process.env.AZURE_API_KEY,
-  baseURL: process.env.AZURE_ENDPOINT,
-});
+```bash
+npm start
 ```
 
-- OpenAI SDK を使用して Azure AI Foundry に接続
-- `baseURL` で Azure のエンドポイントを指定することで、OpenAI 互換 API として利用
+**主な機能:**
+- 自然言語でのブラウザ操作
+- 会話履歴の保持
+- リアルタイムストリーミング応答
+- 継続的なセッション管理
 
-#### 4. AI エージェントの作成
+**使用例:**
+```
+📥 Googleで「TypeScript」を検索して
+📥 最初の検索結果をクリックして
+📥 そのページのタイトルを教えて
+```
 
+### 2. テスト生成エージェント（runTestGen.ts）
+Playwrightテストコードの自動生成：
+
+```bash
+npx tsx src/runTestGen.ts
+```
+
+**主な機能:**
+- URLベースのテストシナリオ作成
+- TypeScriptテストファイル自動生成
+- `tests/`ディレクトリに保存
+
+## 🔍 コード解説
+
+### エージェント作成
 ```typescript
 const agent = new Agent({
   name: "Browser Agent",
-  tools: await mcp.getTools(),
-  instructions: "あなたはウェブサイトにPlaywrightを使って、アクセスして情報を取得するエージェントです。",
-  model: openai(process.env.MODEL_NAME || "gpt-4o"),
+  tools: await mcp.getTools(),           // MCPから利用可能なツールを取得
+  instructions: `日本語でブラウザ操作を実行...`, // エージェントの動作指示
+  model: openai(process.env.MODEL_NAME), // 使用するLLMモデル
 });
 ```
 
-- `tools: await mcp.getTools()`: MCP サーバーから利用可能なツール（ブラウザ操作）を取得
-- `instructions`: エージェントの役割と動作を定義
-- `model`: 使用する LLM モデルを指定（環境変数から取得）
-
-#### 5. ストリーミング応答の処理
-
+### 会話履歴管理
 ```typescript
-const stream = await agent.streamLegacy(prompt);
+const messages = [];
+messages.push({ role: 'user', content: prompt });
+const context = messages.map(m => `${m.role}: ${m.content}`).join('\n\n');
+```
+
+### ストリーミング処理
+```typescript
+const stream = await agent.streamLegacy(context);
 for await (const chunk of stream.textStream) {
   process.stdout.write(chunk);
-  fullText += chunk;
 }
 ```
 
-- `streamLegacy()`: AI SDK v4 互換のストリーミングメソッド
-- `textStream`: テキストチャンクをリアルタイムで受信
-- リアルタイムで応答を表示しながら、完全なテキストを蓄積
+## 🌐 MCP（Model Context Protocol）について
 
-### 動作フロー
+### MCPの役割
+- LLMとツール間の標準化されたプロトコル
+- ツールの動的発見と実行
+- 型安全なツール呼び出し
 
-1. **ユーザー入力**: プロンプトでウェブサイトの操作指示を入力
-2. **MCP サーバー起動**: Playwright MCP サーバーが自動起動
-3. **ツール取得**: エージェントが利用可能なブラウザ操作ツールを取得
-4. **LLM 処理**: Azure AI Foundry の GPT-4o がプロンプトを解析
-5. **ツール実行**: 必要に応じて Playwright でブラウザを操作
-6. **結果返却**: 操作結果をストリーミングで表示
+### Playwright MCPの機能
+- ブラウザの起動・終了
+- ページナビゲーション
+- 要素の検索・操作
+- スクリーンショット取得
+- フォーム入力・送信
 
-### 利用可能なブラウザ操作
+### MCP接続方式
 
-Playwright MCP が提供する主なツール:
+#### コマンド実行方式（推奨）
+```typescript
+servers: {
+  playwright: {
+    command: "npx",
+    args: ["@playwright/mcp@latest"]
+  }
+}
+```
 
-- `playwright_navigate`: URL にアクセス
-- `playwright_screenshot`: スクリーンショット取得
-- `playwright_click`: 要素をクリック
-- `playwright_fill`: フォームに入力
-- `playwright_evaluate`: JavaScript を実行
-
-エージェントは自然言語の指示から適切なツールを自動選択して実行します。
+#### URL接続方式
+```typescript
+servers: {
+  playwright: {
+    url: new URL("http://localhost:8931/sse")
+  }
+}
+```

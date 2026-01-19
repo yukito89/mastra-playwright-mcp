@@ -5,80 +5,103 @@ import { MCPClient } from "@mastra/mcp";
 import readline from "readline";
 config();
 
-// MCPの設定
+// MCPの設定 - Playwright MCPサーバーとの接続
 export const mcp = new MCPClient({
-  servers: {
-    playwright: {
-      command: "npx",
-      args: ["@playwright/mcp@latest"]
+    servers: {
+        playwright: {
+            command: "npx",
+            args: ["@playwright/mcp@latest"],
+        },
     },
-  },
 });
 
+// Azure OpenAI設定
 const openai = createOpenAI({
-  apiKey: process.env.AZURE_API_KEY,
-  baseURL: process.env.AZURE_ENDPOINT,
+    apiKey: process.env.AZURE_API_KEY,
+    baseURL: process.env.AZURE_ENDPOINT,
 });
 
+// Maestraエージェント設定
 const agent = new Agent({
-  name: "Browser Agent",
-  tools: await mcp.getTools(),
-  instructions: `
-あなたはウェブサイトにPlaywrightを使って、アクセスして情報を取得するエージェントです。
-
-【重要な指示】
-1. フォーム入力時は、各フィールドを正確に識別してください
-2. ユーザー名フィールドとパスワードフィールドは別々に入力してください
-3. ユーザー名は username, user-name, email などのフィールドに入力
-4. パスワードは password, pass などのフィールドに入力
-5. 入力後は必ずログインボタンをクリックしてください
-6. ページ遷移後は、遷移先のURLと内容を確認してください
-`,
-  model: openai(process.env.MODEL_NAME || "gpt-4o"),
+    name: "Browser Agent",
+    tools: await mcp.getTools(),
+    instructions: `
+		あなたはPlaywrightを使って、ウェブサイトにアクセスして情報を取得するエージェントです。
+	`,
+    model: openai(
+        process.env.MODEL_NAME ||
+            (() => {
+                throw new Error("MODEL_NAME環境変数が設定されていません");
+            })(),
+    ),
 });
 
 // 1行入力でプロンプトを受け取る
 async function readPrompt(): Promise<string> {
-  return new Promise((resolve) => {
-    const rl = readline.createInterface({
-      input: process.stdin,
-      output: process.stdout,
+    return new Promise((resolve) => {
+        const rl = readline.createInterface({
+            input: process.stdin,
+            output: process.stdout,
+        });
+        rl.question("📥 プロンプトを入力してください:> ", (input) => {
+            rl.close();
+            resolve(input);
+        });
     });
-
-    rl.question("📥 プロンプトを入力してください:> ", (input) => {
-      rl.close();
-      resolve(input);
-    });
-  });
 }
 
 async function main() {
-  const prompt = await readPrompt();
+    console.log(
+        "🤖 ブラウザエージェントが起動しました。'exit'で終了します。\n",
+    );
 
-  try {
-    console.log("🔄 処理中...");
-    const stream = await agent.streamLegacy(prompt);
-    let fullText = "";
-    
-    console.log("📝 応答:");
-    for await (const chunk of stream.textStream) {
-      process.stdout.write(chunk);
-      fullText += chunk;
+    const messages = [];
+
+    while (true) {
+        const prompt = await readPrompt();
+
+        if (prompt.toLowerCase() === "exit") {
+            console.log("👋 終了します");
+            break;
+        }
+
+        try {
+            console.log("🔄 処理中...");
+
+            messages.push({ role: "user", content: prompt });
+            const context = messages
+                .map((m) => `${m.role}: ${m.content}`)
+                .join("\n\n");
+
+            const stream = await agent.streamLegacy(context);
+            let fullText = "";
+
+            console.log("📝 応答:");
+            for await (const chunk of stream.textStream) {
+                process.stdout.write(chunk);
+                fullText += chunk;
+            }
+
+            if (fullText) {
+                messages.push({ role: "assistant", content: fullText });
+            } else {
+                console.log("⚠️ 応答がありませんでした");
+                console.log("エンドポイント:", process.env.AZURE_ENDPOINT);
+                console.log(
+                    "APIキー設定:",
+                    process.env.AZURE_API_KEY ? "✓" : "✗",
+                );
+            }
+
+            console.log("\n✅ 完了\n");
+        } catch (error) {
+            console.error("❌ エラーが発生しました:", error);
+            console.log();
+        }
     }
-    
-    if (!fullText) {
-      console.log("⚠️ 応答がありませんでした");
-      console.log("エンドポイント:", process.env.AZURE_ENDPOINT);
-      console.log("APIキー設定:", process.env.AZURE_API_KEY ? "✓" : "✗");
-    }
-    
-    console.log("\n✅ 完了");
-  } catch (error) {
-    console.error("❌ エラーが発生しました:", error);
-  } finally {
+
     // 接続を明示的に終了
     await mcp.disconnect();
-  }
 }
 
 main();
