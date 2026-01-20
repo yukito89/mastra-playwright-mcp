@@ -1,0 +1,33 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>🕸️ Playwright MCP Browser Agent</title>
+    <link rel="stylesheet" href="style.css">
+    <script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>🕸️ Playwright MCP Browser Agent</h1>
+            <p>自然言語でブラウザ操作ができるAIエージェント</p>
+        </div>
+        
+        <div class="chat-area" id="chatArea">
+            <div class="message assistant">
+                <strong>🤖 エージェント:</strong><br>
+                こんにちは！ブラウザ操作をお手伝いします。<br>
+                例: 「https://example.com にアクセスして」
+            </div>
+        </div>
+        
+        <div class="input-area">
+            <input type="text" id="messageInput" placeholder="メッセージを入力..." />
+            <button id="sendButton">送信</button>
+        </div>
+    </div>
+
+    <script src="script.js"></script>
+</body>
+</html>
