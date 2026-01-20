@@ -2,6 +2,19 @@
 
 自然言語でウェブサイトを操作できるAIブラウザエージェントです。Mastraフレームワークを使用してPlaywright MCPと連携し、日本語での対話的なブラウザ操作を実現します。
 
+## 📋 目次
+
+- [🚀 クイックスタート](#-クイックスタート)
+- [💡 使用例](#-使用例)
+- [✨ 特徴](#-特徴)
+- [📁 プロジェクト構造](#-プロジェクト構造)
+- [🛠️ 技術構成](#️-技術構成)
+- [🔧 詳細設定](#-詳細設定)
+- [🎯 使用方法](#-使用方法)
+- [🔍 コード解説](#-コード解説)
+- [🌐 MCP（Model Context Protocol）について](#-mcpmodel-context-protocolについて)
+- [📚 参考資料](#-参考資料)
+
 ## 🚀 クイックスタート
 
 ### 1. インストール
@@ -10,26 +23,49 @@ npm install
 ```
 
 ### 2. 環境変数設定
-`.env` ファイルを作成:
-```env
-AZURE_API_KEY=your_api_key_here
-AZURE_ENDPOINT=https://your-resource.cognitiveservices.azure.com/openai/v1
-MODEL_NAME=gpt-5.2
+`.env.example`をコピーして`.env`ファイルを作成:
+```bash
+cp .env.example .env
 ```
 
-### 3. 起動
+`.env`ファイルを編集:
+```env
+AZURE_API_KEY=your_actual_api_key
+AZURE_ENDPOINT=https://your-resource.cognitiveservices.azure.com/openai/v1
+MODEL_NAME=gpt-4o
+```
+
+### 3. 起動方法
+
+#### コマンドライン版
 ```bash
 npm start
 ```
 
+#### Web UI版（推奨）
+```bash
+npm run ui
+```
+ブラウザで http://localhost:3000 にアクセス
+
 ## 💡 使用例
 
+### Web UI版（推奨）
+ブラウザで直感的に操作：
+```
+🤖 こんにちは！ブラウザ操作をお手伝いします。
+
+👤 https://example.com にアクセスして、ページのタイトルを教えて
+🤖 [サイトにアクセスしてタイトルを取得・表示]
+
+👤 そのページでログインボタンをクリックして
+🤖 [前の操作を覚えていて、同じページでログイン操作を実行]
+```
+
+### コマンドライン版
 ```
 📥 https://example.com にアクセスして、ページのタイトルを教えて
 📝 [AIがサイトにアクセスしてタイトルを取得]
-
-📥 そのページでログインボタンをクリックして
-📝 [前の操作を覚えていて、同じページでログイン操作を実行]
 
 📥 exit
 👋 終了します
@@ -37,19 +73,26 @@ npm start
 
 ## ✨ 特徴
 
+- **Web UI**: ブラウザで使いやすいチャットインターフェース
 - **自然言語操作**: 日本語でウェブサイト操作を指示
 - **会話履歴**: 前の操作を覚えて連続した操作が可能
-- **リアルタイム**: 操作結果をリアルタイムで表示
+- **リアルタイムストリーミング**: 操作結果をリアルタイムで表示
 - **自動ブラウザ**: Playwright MCPが自動でブラウザを制御
 - **テスト生成**: Playwrightテストコードの自動生成機能
+- **WebSocket通信**: 高速でレスポンシブな通信
 
 ## 📁 プロジェクト構造
 
 ```
 mastra-playwright-mcp/
+├── public/              # Web UIファイル
+│   ├── index.html       # メインHTML
+│   ├── script.js        # フロントエンドJS
+│   └── style.css        # スタイルシート
 ├── src/
-│   ├── runPrompt.ts      # メインのブラウザエージェント
-│   └── runTestGen.ts     # Playwrightテスト生成エージェント
+│   ├── runPrompt.ts     # コマンドライン版エージェント
+│   ├── runTestGen.ts    # Playwrightテスト生成エージェント
+│   └── server.ts        # Web UIサーバー（Express + WebSocket）
 ├── tests/               # 生成されたテストファイル
 ├── .env                 # 環境変数（非公開）
 ├── .env.example         # 環境変数テンプレート
@@ -73,13 +116,24 @@ mastra-playwright-mcp/
   "@mastra/core": "latest",          // Mastraエージェントフレームワーク
   "@mastra/mcp": "^0.4.3",          // MCP（Model Context Protocol）クライアント
   "@playwright/mcp": "^0.0.22",     // Playwright MCP サーバー
-  "dotenv": "^16.3.1"               // 環境変数管理
+  "express": "^5.2.1",              // Webサーバーフレームワーク
+  "ws": "^8.18.0",                  // WebSocket通信
+  "dotenv": "^16.3.1",              // 環境変数管理
+  "tsx": "^4.7.0",                  // TypeScript実行環境
+  "typescript": "^5.8.3"            // TypeScriptコンパイラ
 }
 ```
 
 ### アーキテクチャ
+
+#### Web UI版
 ```
-ユーザー入力 → Mastraエージェント → MCP Client → Playwright → ブラウザ操作 → 結果返却
+ブラウザUI → WebSocket → Express Server → Mastraエージェント → MCP Client → Playwright → ブラウザ操作
+```
+
+#### コマンドライン版
+```
+ターミナル入力 → Mastraエージェント → MCP Client → Playwright → ブラウザ操作 → 結果返却
 ```
 
 ## 🔧 詳細設定
@@ -93,7 +147,7 @@ mastra-playwright-mcp/
 # Azure AI Foundry設定
 AZURE_API_KEY=your_actual_api_key
 AZURE_ENDPOINT=https://your-resource.cognitiveservices.azure.com/openai/v1
-MODEL_NAME=gpt-5.2
+MODEL_NAME=gpt-4o
 ```
 
 ### MCP設定
@@ -111,27 +165,38 @@ const mcp = new MCPClient({
 
 ## 🎯 使用方法
 
-### 1. ブラウザエージェント（runPrompt.ts）
-対話型のブラウザ操作エージェント：
+### 1. Web UIエージェント（推奨）
+ブラウザベースの直感的なインターフェース：
+
+```bash
+npm run ui
+```
+
+**主な機能:**
+- チャット形式のUI
+- リアルタイムストリーミング表示
+- WebSocket通信による高速レスポンス
+- 会話履歴の保持
+- マークダウン対応
+
+**使用例:**
+- ブラウザで http://localhost:3000 にアクセス
+- チャット欄に「Googleで『TypeScript』を検索して」と入力
+- リアルタイムで操作結果を確認
+
+### 2. コマンドラインエージェント（runPrompt.ts）
+ターミナルベースの対話型エージェント：
 
 ```bash
 npm start
 ```
 
 **主な機能:**
-- 自然言語でのブラウザ操作
-- 会話履歴の保持
-- リアルタイムストリーミング応答
+- ターミナルでの対話
+- ストリーミング応答
 - 継続的なセッション管理
 
-**使用例:**
-```
-📥 Googleで「TypeScript」を検索して
-📥 最初の検索結果をクリックして
-📥 そのページのタイトルを教えて
-```
-
-### 2. テスト生成エージェント（runTestGen.ts）
+### 3. テスト生成エージェント（runTestGen.ts）
 Playwrightテストコードの自動生成：
 
 ```bash
@@ -144,6 +209,27 @@ npx tsx src/runTestGen.ts
 - `tests/`ディレクトリに保存
 
 ## 🔍 コード解説
+
+### Web UIサーバー（server.ts）
+```typescript
+// Express + WebSocketサーバー
+const app = express();
+const server = createServer(app);
+const wss = new WebSocketServer({ server });
+
+// 静的ファイル配信
+app.use(express.static(path.join(__dirname, '../public')));
+
+// WebSocket接続でリアルタイム通信
+wss.on('connection', (ws) => {
+  ws.on('message', async (data) => {
+    const stream = await agent.streamLegacy(context);
+    for await (const chunk of stream.textStream) {
+      ws.send(JSON.stringify({ type: 'chunk', data: chunk }));
+    }
+  });
+});
+```
 
 ### エージェント作成
 ```typescript
@@ -166,7 +252,9 @@ const context = messages.map(m => `${m.role}: ${m.content}`).join('\n\n');
 ```typescript
 const stream = await agent.streamLegacy(context);
 for await (const chunk of stream.textStream) {
-  process.stdout.write(chunk);
+  process.stdout.write(chunk); // コマンドライン版
+  // または
+  ws.send(JSON.stringify({ type: 'chunk', data: chunk })); // Web UI版
 }
 ```
 
@@ -204,3 +292,10 @@ servers: {
   }
 }
 ```
+
+## 📚 参考資料
+
+- [Mastra Documentation](https://mastra.ai/docs)
+- [Playwright MCP](https://github.com/microsoft/playwright-mcp)
+- [Model Context Protocol](https://modelcontextprotocol.io/)
+- [Azure AI Foundry](https://azure.microsoft.com/ja-jp/products/ai-foundry/)
