@@ -75,11 +75,74 @@ npm run ui
 
 - **Web UI**: ブラウザで使いやすいチャットインターフェース
 - **自然言語操作**: 日本語でウェブサイト操作を指示
-- **会話履歴**: 前の操作を覚えて連続した操作が可能
+- **スマート会話履歴**: トークン制限付きの適応的履歴管理で自然な対話を実現
 - **リアルタイムストリーミング**: 操作結果をリアルタイムで表示
 - **自動ブラウザ**: Playwright MCPが自動でブラウザを制御
 - **テスト生成**: Playwrightテストコードの自動生成機能
 - **WebSocket通信**: 高速でレスポンシブな通信
+
+### 🧠 **状態管理システム**
+
+#### **会話履歴の適応的管理**
+本システムは独自の状態管理アーキテクチャを採用し、自然な対話体験とトークン効率を両立しています。
+
+```typescript
+type AgentState = {
+  goal: string | null;              // ユーザーの目的
+  phase: "idle" | "executing";     // 実行フェーズ
+  currentUrl: string | null;       // 現在のURL
+  completedActions: string[];      // 完了操作履歴
+  targetUrl: string | null;        // ターゲットURL
+  designDoc: string | null;        // 詳細設計書
+  conversationContext: string;     // 会話コンテキスト（要約+直近）
+};
+```
+
+#### **トークン制限付き履歴管理**
+- **制限**: 800トークン（約3200文字）
+- **保持戦略**: 直近1ターンは必ず保持
+- **圧縮方式**: 古い履歴を要約化して容量削減
+- **効果**: 長時間セッションでも安定動作
+
+```typescript
+// 自動要約の例
+"[過去の会話要約: ブラウザ操作の指示と実行結果]"
++ "\nUser: そのページでログインボタンをクリックして"
++ "\nAssistant: ログインボタンをクリックしました。ログインページに移動しています。"
+```
+
+#### **自然な対話の実現**
+- **代名詞対応**: 「それを」「さっきの」等が使用可能
+- **文脈継続**: 複数ターンにわたる複雑な操作
+- **エラー修正**: 「やり直して」「別の方法で」等の修正指示
+
+**使用例:**
+```
+👤 https://example.com にアクセスして
+🤖 example.comにアクセスしました
+
+👤 そのページでログインボタンを探して
+🤖 ログインボタンを見つけました
+
+👤 それをクリックして
+🤖 ログインボタンをクリックしました
+```
+
+### **状態管理の設計思想**
+```typescript
+// 従来の問題: 会話履歴の爆発
+conversationLog: Array<{role, content}>  // ❌ 無制限に増大
+
+// 本システムの解決策: 適応的圧縮
+conversationContext: string  // ✅ 800トークン制限 + 自動要約
+```
+
+**メリット:**
+- **メモリ効率**: 一定のメモリ使用量
+- **レスポンス安定**: トークン数が予測可能
+- **長期セッション**: 無制限の会話継続
+- **文脈保持**: 重要な情報は要約で保護
+- **重複排除**: 操作履歴は要約版のみで効率的
 
 ## 📁 プロジェクト構造
 
@@ -271,6 +334,62 @@ for await (const chunk of stream.textStream) {
 - 要素の検索・操作
 - スクリーンショット取得
 - フォーム入力・送信
+
+### 🛠️ Playwright MCP 利用可能ツール一覧
+
+#### ブラウザ制御
+- `playwright_browser_navigate` - 指定URLへのページ移動
+- `playwright_browser_close` - ブラウザの終了
+- `playwright_browser_tabs` - 新しいページ/タブの作成・管理
+
+#### ページ操作
+- `playwright_browser_click` - 要素のクリック操作
+- `playwright_browser_type` - テキスト入力
+- `playwright_browser_press_key` - 特定キーの押下（Enter、Tab等）
+- `playwright_browser_hover` - 要素へのマウスホバー
+- `playwright_browser_drag` - ドラッグ&ドロップ操作
+
+#### フォーム操作
+- `playwright_browser_select_option` - セレクトボックスの選択
+- `playwright_browser_fill_form` - フォーム一括入力
+- `playwright_browser_file_upload` - ファイルアップロード
+
+#### 要素取得・検証
+- `playwright_browser_evaluate` - JavaScript コードの実行
+- `playwright_browser_console_messages` - コンソールメッセージ取得
+- `playwright_browser_network_requests` - ネットワークリクエスト監視
+
+#### 待機・同期
+- `playwright_browser_wait_for` - 要素の出現待機・時間待機
+- `playwright_browser_handle_dialog` - ダイアログ処理
+
+#### ナビゲーション
+- `playwright_browser_navigate_back` - ブラウザの戻るボタン
+
+#### スクリーンショット・キャプチャ
+- `playwright_browser_take_screenshot` - ページ全体のスクリーンショット
+- `playwright_browser_snapshot` - ページスナップショット
+
+#### 高度な操作
+- `playwright_browser_run_code` - JavaScript コードの実行
+- `playwright_browser_resize` - ブラウザサイズ変更
+- `playwright_browser_install` - ブラウザインストール
+
+### 現在の実装での制限
+
+**使用中のツール（最小構成）:**
+```typescript
+const E2E_TOOLS = [
+  "playwright_browser_navigate",      // ページ移動
+  "playwright_browser_click",         // クリック操作
+  "playwright_browser_type",          // テキスト入力
+  "playwright_browser_wait_for",      // 要素待機
+  "playwright_browser_take_screenshot", // スクリーンショット取得
+  "playwright_browser_snapshot",      // ページスナップショット
+];
+```
+
+**理由:** トークン制限対策とLLMの判断効率化のため、基本的なE2E操作に必要な最小限のツールのみを使用しています。必要に応じて `src/server.ts` の `E2E_TOOLS` 配列にツール名を追加することで機能を拡張できます。
 
 ### MCP接続方式
 

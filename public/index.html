@@ -14,17 +14,42 @@
             <p>自然言語でブラウザ操作ができるAIエージェント</p>
         </div>
         
-        <div class="chat-area" id="chatArea">
-            <div class="message assistant">
-                <strong>🤖 エージェント:</strong><br>
-                こんにちは！ブラウザ操作をお手伝いします。<br>
-                例: 「https://example.com にアクセスして」
+        <!-- 設定エリア -->
+        <div class="setup-area" id="setupArea">
+            <div class="setup-form">
+                <div class="form-group">
+                    <label for="targetUrl">🌐 ターゲットURL (必須)</label>
+                    <input type="url" id="targetUrl" placeholder="https://example.com" required>
+                </div>
+                
+                <div class="form-group">
+                    <label for="designDoc">📄 詳細設計書 (任意)</label>
+                    <input type="file" id="designDoc" accept=".md,.txt">
+                    <small>.mdをアップロードしてください</small>
+                </div>
+                
+                <button id="startButton" class="start-btn">🚀 セッション開始</button>
             </div>
         </div>
         
-        <div class="input-area">
-            <input type="text" id="messageInput" placeholder="メッセージを入力..." />
-            <button id="sendButton">送信</button>
+        <!-- チャットエリア -->
+        <div class="chat-container" id="chatContainer" style="display: none;">
+            <div class="session-info" id="sessionInfo">
+                <span id="currentUrl"></span>
+                <button id="resetButton" class="reset-btn">🔄 リセット</button>
+            </div>
+            
+            <div class="chat-area" id="chatArea">
+                <div class="message assistant">
+                    <strong>🤖 エージェント:</strong><br>
+                    セッションを開始しました。ブラウザ操作をお手伝いします。
+                </div>
+            </div>
+            
+            <div class="input-area">
+                <input type="text" id="messageInput" placeholder="メッセージを入力..." />
+                <button id="sendButton">送信</button>
+            </div>
         </div>
     </div>
 
